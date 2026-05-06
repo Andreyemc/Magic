@@ -15,7 +15,7 @@ const saveProgress = (p) => { try { localStorage.setItem(STORAGE_KEY, JSON.strin
 
 const TWEAK_DEFAULS = /*EDITMODE-BEGIN*/{
   "cloudDensity": 4,
-  "showAllUnlocked": false,
+  "showAllUnlocked": true,
   "showPathLine": true
 }/*EDITMODE-END*/;
 
@@ -162,26 +162,42 @@ function App() {
     requestAnimationFrame(tick);
   };
 
-  // FIX 1: drag works from anywhere on the map. Pin/river/coffee handlers stop propagation
-  // themselves so this won't fire when you click them — see Pin.onClick and the *_HIT below.
+  // FIX 1 (v2.2): pointer capture only AFTER drag threshold crossed. Capturing on
+  // pointerdown forced click events to dispatch on the captured element (map-stage)
+  // instead of on the pin under the cursor — that's why pin clicks never opened popups.
   const onPointerDown = (e) => {
-    if (e.button && e.button !== 0) return; // only primary button
-    drag.current = { sx:e.clientX, sy:e.clientY, vx:view.x, vy:view.y, moved:false };
-    stageRef.current.classList.add('dragging');
-    try { e.currentTarget.setPointerCapture && e.currentTarget.setPointerCapture(e.pointerId); } catch {}
+    if (e.button && e.button !== 0) return;
+    drag.current = {
+      sx: e.clientX, sy: e.clientY,
+      vx: view.x, vy: view.y,
+      moved: false,
+      pointerId: e.pointerId,
+    };
+    // intentionally NO setPointerCapture here
   };
   const onPointerMove = (e) => {
     if (!drag.current) return;
     const dx = e.clientX - drag.current.sx;
     const dy = e.clientY - drag.current.sy;
-    if (Math.abs(dx) + Math.abs(dy) > 4) drag.current.moved = true;
-    setView(v => clamp({ ...v, x: drag.current.vx + dx, y: drag.current.vy + dy }));
+    if (!drag.current.moved && Math.abs(dx) + Math.abs(dy) > 4) {
+      drag.current.moved = true;
+      stageRef.current?.classList.add('dragging');
+      // capture only now — drag is real, pin click is no longer a concern
+      try { stageRef.current?.setPointerCapture(drag.current.pointerId); } catch {}
+    }
+    if (drag.current.moved) {
+      setView(v => clamp({ ...v, x: drag.current.vx + dx, y: drag.current.vy + dy }));
+    }
   };
-  const onPointerUp = () => {
-    if (drag.current && drag.current.moved) {
-      // suppress the click that follows a drag (so you don't accidentally open a pin)
-      const swallow = (ev) => { ev.stopPropagation(); ev.preventDefault(); window.removeEventListener('click', swallow, true); };
-      window.addEventListener('click', swallow, true);
+  const onPointerUp = (e) => {
+    const wasDragging = drag.current?.moved;
+    if (drag.current?.pointerId != null) {
+      try { stageRef.current?.releasePointerCapture(drag.current.pointerId); } catch {}
+    }
+    if (wasDragging) {
+      // suppress the synthetic click that follows a real drag
+      const swallow = (ev) => { ev.stopPropagation(); ev.preventDefault(); };
+      window.addEventListener('click', swallow, { capture: true, once: true });
       setTimeout(() => window.removeEventListener('click', swallow, true), 50);
     }
     drag.current = null;

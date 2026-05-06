@@ -44,6 +44,12 @@ function Pin({ stop, state, onClick, num, scaleInv }) {
     >
       <PinBalloon glyph={GLYPHS[stop.glyph] || GLYPHS.scroll}/>
       <div className="pin-checkmark">✓</div>
+      <div className="pin-lock" aria-hidden="true">
+        <svg viewBox="0 0 8 8" fill="none" stroke="#d4ac5a" strokeWidth="1">
+          <rect x="1.5" y="3.5" width="5" height="3.5" rx="0.5" fill="#d4ac5a" stroke="none"/>
+          <path d="M2.5 3.5 V2.2 a1.5 1.5 0 0 1 3 0 V3.5"/>
+        </svg>
+      </div>
       <div className="pin-nameplate">{num}. {stop.title}</div>
     </div>
   );
