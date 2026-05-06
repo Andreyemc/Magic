@@ -156,8 +156,18 @@
     z-index:5;
   }
   .pin:hover{transform:translate(-50%,-100%) translateY(-6px) scale(1.04);z-index:10}
-  .pin.locked{filter:grayscale(0.6) brightness(0.7) blur(0.4px);cursor:not-allowed;opacity:0.7}
-  .pin.locked:hover{transform:translate(-50%,-100%)}
+  .pin.locked{cursor:not-allowed}
+  .pin.locked:hover{transform:translate(-50%,-100%) translateY(-2px) scale(1.01)}
+  .pin-lock{
+    position:absolute;left:-2px;top:6px;
+    width:14px;height:14px;border-radius:50%;
+    background:#1a1410;border:1.5px solid var(--gold);
+    display:none;place-items:center;
+    box-shadow:0 2px 4px rgba(0,0,0,0.5);
+    z-index:2;
+  }
+  .pin.locked .pin-lock{display:grid}
+  .pin-lock svg{width:8px;height:8px}
   .pin.active::before{
     content:"";position:absolute;left:50%;top:30px;transform:translate(-50%,-50%);
     width:120px;height:120px;border-radius:50%;
